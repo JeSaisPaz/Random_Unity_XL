@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<FBExchangeFile>
+	<fileHeader company="Schneider Automation" product="Unity Pro XL V10.0 - 150723B" dateTime="date_and_time#2025-11-25-15:53:28" content="Fichier source bloc fonctions" DTDVersion="41"></fileHeader>
+	<contentHeader name="Projet" version="0.0.7" dateTime="date_and_time#2025-5-15-20:35:54"></contentHeader>
+	<FBSource nameOfFBType="Random" version="0.09" dateTime="dt#2025-11-25-10:20:37">
+		<attribute name="TypeCodeCheckSumString" value="8F78"></attribute>
+		<attribute name="TypeSignatureCheckSumString" value="5D13"></attribute>
+		<inputParameters>
+			<variables name="Init" typeName="BOOL">
+				<attribute name="PositionPin" value="1"></attribute>
+			</variables>
+			<variables name="Seed_In" typeName="DINT">
+				<attribute name="PositionPin" value="2"></attribute>
+				<variableInit value="1"></variableInit>
+			</variables>
+			<variables name="SysTime" typeName="TIME">
+				<attribute name="PositionPin" value="3"></attribute>
+			</variables>
+			<variables name="MaxOut" typeName="DINT">
+				<attribute name="PositionPin" value="4"></attribute>
+			</variables>
+			<variables name="MinOut" typeName="DINT">
+				<attribute name="PositionPin" value="5"></attribute>
+			</variables>
+		</inputParameters>
+		<outputParameters>
+			<variables name="Rand_Out" typeName="DINT">
+				<attribute name="PositionPin" value="1"></attribute>
+			</variables>
+			<variables name="Seed_Out" typeName="DINT">
+				<attribute name="PositionPin" value="2"></attribute>
+			</variables>
+		</outputParameters>
+		<privateLocalVariables>
+			<variables name="Seed" typeName="DINT"></variables>
+			<variables name="StartTimeDINT" typeName="DINT"></variables>
+			<variables name="Temp" typeName="DINT"></variables>
+			<variables name="Current_Time" typeName="TIME"></variables>
+			<variables name="Prev_Init" typeName="BOOL"></variables>
+			<variables name="M" typeName="DINT">
+				<variableInit value="2147483647"></variableInit>
+			</variables>
+			<variables name="A" typeName="DINT">
+				<variableInit value="16807"></variableInit>
+			</variables>
+			<variables name="DINT_TIME" typeName="DINT"></variables>
+			<variables name="Temp_Div" typeName="DINT"></variables>
+		</privateLocalVariables>
+		<FBProgram name="INIT">
+			<STSource>Seed := 1;      (* default non-zero seed *)
+Seed_Out := Seed;
+Rand_Out := 0;
+Prev_Init := FALSE;
+
+
+</STSource>
+		</FBProgram>
+		<FBProgram name="IN">
+			<STSource>(* Only handle manual seed input *)
+IF Seed_In &lt;&gt; 0 THEN
+    Seed := Seed_In;
+END_IF;
+
+</STSource>
+		</FBProgram>
+		<FBProgram name="BODY">
+			<STSource>(* Initialize seed on rising edge *)
+IF Init AND NOT Prev_Init THEN
+    (* Convert TIME input to DINT *)
+    DINT_Time := TIME_TO_DINT(SysTime);
+
+    (* Shift right 3 bits using integer division *)
+    Temp_Div := DINT_Time / 8;
+
+    (* Bit-mixing in separate steps *)
+    Temp := Temp_Div;
+    Temp := Temp XOR (DINT_Time * 7919);
+
+    (* Ensure positive seed *)
+    IF Temp &lt;= 0 THEN
+        Temp := 1;
+    END_IF;
+
+    Seed := Temp;
+END_IF;
+
+(* Self-updating LCG *)
+Temp := Seed * A;        (* use Temp as intermediate to avoid inline expression *)
+Seed := Temp MOD M;
+
+(* Map to MaxIn–MaxOut *)
+Rand_Out := (Seed MOD (MaxOut - MinOut + 1)) + MinOut;
+
+(* Output current seed *)
+Seed_Out := Seed;
+
+(* Save previous Init state *)
+Prev_Init := Init;
+
+</STSource>
+		</FBProgram>
+		<FBProgram name="OUT">
+			<STSource>(* Nothing needed here; outputs already updated *)
+
+</STSource>
+		</FBProgram>
+	</FBSource>
+</FBExchangeFile>
